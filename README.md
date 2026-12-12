@@ -1,43 +1,46 @@
-# Wan Clip Embeds Bridge
+# ComfyUI-WanClipBridge
 
-A tiny ComfyUI custom node that converts `WANVIDIMAGE_CLIPEMBEDS` (from
-`WanVideoClipVisionEncode`) into the core `CLIP_VISION_OUTPUT` type expected by
-`WanImageToVideo`.
+ComfyUI custom node that converts `WANVIDIMAGE_CLIPEMBEDS` into the core
+`CLIP_VISION_OUTPUT` consumed by `WanImageToVideo`.
 
-## Why
+## Conversion
 
-WanVideoWrapper's `WanVideoClipVisionEncode` can blend two CLIP-vision
-embeddings with `strength_1` / `strength_2` and `combine_embeds` (`average`,
-`sum`, `concat`, `batch`). Its output type is wrapper-only, so it cannot feed
-the core Wan sampler. This bridge exposes the blended tensor as a core CLIP
-vision output.
+`WanVideoClipVisionEncode` (WanVideoWrapper) blends two CLIP-vision embeddings
+through `strength_1`, `strength_2` and `combine_embeds` (`average`, `sum`,
+`concat`, `batch`). Its output is a `WANVIDIMAGE_CLIPEMBEDS` dict, a type owned
+by the wrapper, so the core Wan sampler rejects it.
 
-Core Wan I2V consumes `clip_vision_output.penultimate_hidden_states`, so that
-is the only field this node fills. It does not set `image_embeds` or
-`image_sizes`, which Wan I2V does not use.
+`WanClipEmbedsToCore` reads the `clip_embeds` tensor of that dict and assigns it
+to `penultimate_hidden_states` on a new `comfy.clip_vision.Output`.
+`penultimate_hidden_states` is the only field `WanImageToVideo` reads, so
+`image_embeds` and `image_sizes` are left unset.
 
-## Install
+## Installation
 
-Copy or symlink this folder into ComfyUI's custom nodes directory and restart
-ComfyUI:
+Symlink or copy this directory into ComfyUI's custom nodes directory and
+restart ComfyUI:
 
 ```bash
-ln -s /path/to/custom_nodes/wan_clip_bridge \
+ln -s /path/to/ComfyUI-WanClipBridge \
       /path/to/ComfyUI/custom_nodes/wan_clip_bridge
 ```
 
-The node appears as **Wan Clip Embeds → Core CLIP Vision** in category
-`wan/bridge`.
+The node is registered as **Wan Clip Embeds → Core CLIP Vision** in the
+category `wan/bridge`.
 
-## Inputs / outputs
+## Node interface
 
-- Input: `image_embeds` (`WANVIDIMAGE_CLIPEMBEDS`)
-- Output: `clip_vision_output` (`CLIP_VISION_OUTPUT`)
+| | |
+| --- | --- |
+| Input | `image_embeds` (`WANVIDIMAGE_CLIPEMBEDS`) |
+| Output | `clip_vision_output` (`CLIP_VISION_OUTPUT`) |
 
-## Notes
+## Implementation notes
 
-- The node does not load models or allocate VRAM beyond moving the embedding
-  tensor to ComfyUI's intermediate device.
-- It only works if `WanVideoClipVisionEncode` is installed (WanVideoWrapper).
-- If a future core model uses a different field from `CLIP_VISION_OUTPUT`,
-  this node may need updating.
+- No models are loaded. The only memory operation is moving the embedding
+  tensor to `comfy.model_management.intermediate_device()`.
+- The input type is produced by `WanVideoClipVisionEncode`, so WanVideoWrapper
+  must be installed.
+- The conversion assumes `penultimate_hidden_states` is the field
+  `CLIP_VISION_OUTPUT` exposes for Wan I2V. A core model that reads a different
+  field requires updating the node.
