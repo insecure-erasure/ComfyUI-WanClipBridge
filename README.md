@@ -29,7 +29,7 @@ Clone the repository into ComfyUI's custom nodes directory and restart
 ComfyUI:
 
 ```bash
-git clone git@github.com:insecure-erasure/ComfyUI-WanClipBridge \
+git clone https://github.com/insecure-erasure/ComfyUI-WanClipBridge.git \
       /path/to/ComfyUI/custom_nodes/wan_clip_bridge
 ```
 
